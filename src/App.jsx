@@ -17,7 +17,8 @@ import BackupControls from "./components/BackupControls.jsx";
 import CalendarExport from "./components/CalendarExport.jsx";
 import HoldBackCard from "./components/HoldBackCard.jsx";
 import MonthTimeline from "./components/MonthTimeline.jsx";
-import { money, ordinal } from "./lib/format.js";
+import { CURRENCIES, getCurrency, money, ordinal, setCurrency } from "./lib/format.js";
+import { isNative } from "./lib/saveFile.js";
 import {
   SETUP_KEY,
   WHOAMI_KEY,
@@ -36,14 +37,14 @@ const monthKey = (d = new Date()) =>
 
 const monthLabel = (key) => {
   const [y, m] = key.split("-").map(Number);
-  return new Date(y, m - 1, 1).toLocaleString("en-US", {
+  return new Date(y, m - 1, 1).toLocaleString("en-GB", {
     month: "long",
     year: "numeric",
   });
 };
 
 const emptySetup = () => ({
-  income: [{ id: uid(), name: "Paycheck", amount: 0, day: 1 }],
+  income: [{ id: uid(), name: "Wages", amount: 0, day: 1 }],
   expenses: [{ id: uid(), name: "Rent", amount: 0, day: 1 }],
   debts: [{ id: uid(), name: "Credit card", minPayment: 0, day: 1 }],
   setAsidePercent: 20,
@@ -135,6 +136,7 @@ export default function App() {
   const [whoAmI, setWhoAmI] = useState(() => readText(WHOAMI_KEY));
   const [newSpend, setNewSpend] = useState({ desc: "", amount: "" });
   const [editing, setEditing] = useState(false);
+  const [currency, chooseCurrency] = useState(getCurrency);
   const [err, setErr] = useState(
     storageAvailable
       ? ""
@@ -197,6 +199,7 @@ export default function App() {
     setSpending(normalizeSpending(readJSON(spendingKey(monthKey()), [])));
     setWhoAmI(readText(WHOAMI_KEY));
     setMonth(monthKey());
+    chooseCurrency(getCurrency());
     setErr("");
   }, []);
 
@@ -459,6 +462,32 @@ export default function App() {
               </div>
             </div>
 
+            <div>
+              <div className="lg-sans text-[12px] font-semibold text-[#D8CBA5] mb-1.5 tracking-wide">
+                Currency
+              </div>
+              <div className="flex gap-2" role="group" aria-label="Currency">
+                {CURRENCIES.map((c) => (
+                  <button
+                    key={c}
+                    aria-pressed={currency === c}
+                    onClick={() => {
+                      setCurrency(c);
+                      chooseCurrency(c);
+                    }}
+                    className="lg-mono gold-input rounded-lg px-5 py-2 text-[14px]"
+                    style={
+                      currency === c
+                        ? { background: "linear-gradient(135deg,#E4C766,#CBA135)", color: "#1A1208" }
+                        : { color: "#D8CBA5" }
+                    }
+                  >
+                    {c}
+                  </button>
+                ))}
+              </div>
+            </div>
+
             <EditSection
               icon={<Landmark size={13} />}
               title="Income"
@@ -585,7 +614,7 @@ export default function App() {
           <input
             value={newSpend.amount}
             onChange={(e) => setNewSpend((v) => ({ ...v, amount: e.target.value }))}
-            placeholder="$"
+            placeholder={currency}
             inputMode="decimal"
             aria-label="Amount"
             className="gold-input lg-mono w-20 rounded-lg px-3 py-2.5 text-[13px] text-[#F3EEDF] placeholder:text-[#8FA396]"
@@ -610,8 +639,17 @@ export default function App() {
         Install it on each phone that needs it and use Backup to move the ledger
         between them.
       </p>
+      <p className="text-center mt-2">
+        <a
+          href="privacy.html"
+          className="lg-sans text-[11px] text-[#CBA135] underline underline-offset-4"
+        >
+          Privacy
+        </a>
+      </p>
 
-      <UpdateToast />
+      {/* The store app is updated by the store, not by a service worker. */}
+      {!isNative() && <UpdateToast />}
     </div>
   );
 }

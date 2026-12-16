@@ -4,10 +4,10 @@ import { money } from "../lib/format.js";
 import { dueInWindow, nextPayday, startOfDay } from "../lib/schedule.js";
 
 const dayMonth = (d) =>
-  d.toLocaleString("en-US", { day: "numeric", month: "short" });
+  d.toLocaleString("en-GB", { day: "numeric", month: "short" });
 
 /**
- * What's already committed between now and the next paycheck. This is a
+ * What's already committed between now and the next payday. This is a
  * different question from the set-aside slider: that one splits a month's
  * surplus, this one says how much of the money in hand is spoken for.
  */
@@ -51,12 +51,12 @@ export default function HoldBackCard({ setup, today = new Date() }) {
         </div>
         <div className="lg-sans text-[12px] text-[#B9AF98] mt-2">
           {due.length === 0
-            ? `Nothing due before your next paycheck on ${dayMonth(
+            ? `Nothing due before your next payday on ${dayMonth(
                 payday.date
               )}.`
             : `${due.length} ${
                 due.length === 1 ? "payment" : "payments"
-              } due before your next paycheck on ${dayMonth(payday.date)}.`}
+              } due before your next payday on ${dayMonth(payday.date)}.`}
         </div>
       </div>
 

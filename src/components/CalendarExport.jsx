@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { CalendarPlus } from "lucide-react";
 import { buildCalendar, calendarIsEmpty } from "../lib/calendar.js";
+import { isNative, shareTextFile } from "../lib/saveFile.js";
 
 const FILENAME = "household-ledger-reminders.ics";
 
@@ -12,6 +13,17 @@ export default function CalendarExport({ setup, onError }) {
 
     if (calendarIsEmpty(ics)) {
       onError?.("Add an amount and a date to a bill first — there's nothing to remind you about yet.");
+      return;
+    }
+
+    if (isNative()) {
+      try {
+        if (await shareTextFile(FILENAME, ics, "Household Ledger reminders")) {
+          setNote("Reminders handed over. Open the file in your calendar app to add them.");
+        }
+      } catch {
+        onError?.("Couldn't share the reminders. Try again.");
+      }
       return;
     }
 

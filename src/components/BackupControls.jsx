@@ -1,19 +1,33 @@
 import React, { useRef, useState } from "react";
 import { Download, Upload } from "lucide-react";
 import { exportAll, importAll } from "../lib/storage.js";
+import { resetCurrencyCache } from "../lib/format.js";
+import { isNative, shareTextFile } from "../lib/saveFile.js";
 
 export default function BackupControls({ onRestored, onError }) {
   const fileRef = useRef(null);
   const [note, setNote] = useState("");
 
-  const download = () => {
-    const blob = new Blob([JSON.stringify(exportAll(), null, 2)], {
-      type: "application/json",
-    });
+  const download = async () => {
+    const text = JSON.stringify(exportAll(), null, 2);
+    const filename = `household-ledger-${new Date().toISOString().slice(0, 10)}.json`;
+
+    if (isNative()) {
+      try {
+        if (await shareTextFile(filename, text, "Household Ledger backup")) {
+          setNote("Backup handed over. Check it saved where you wanted it.");
+        }
+      } catch {
+        onError?.("Couldn't save the backup. Try again.");
+      }
+      return;
+    }
+
+    const blob = new Blob([text], { type: "application/json" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `household-ledger-${new Date().toISOString().slice(0, 10)}.json`;
+    a.download = filename;
     document.body.appendChild(a);
     a.click();
     a.remove();
@@ -36,6 +50,7 @@ export default function BackupControls({ onRestored, onError }) {
 
     try {
       importAll(JSON.parse(await file.text()));
+      resetCurrencyCache();
       setNote("Backup restored.");
       onRestored?.();
     } catch (e) {
@@ -68,7 +83,7 @@ export default function BackupControls({ onRestored, onError }) {
       </div>
       <p className="lg-sans text-[11px] text-[#8FA396] mt-2 leading-relaxed">
         {note ||
-          "The ledger is stored only on this device. Save a backup before clearing browser data or moving to a new phone."}
+          "The ledger is stored only on this device. Save a backup before uninstalling, clearing its data or moving to a new phone."}
       </p>
     </div>
   );

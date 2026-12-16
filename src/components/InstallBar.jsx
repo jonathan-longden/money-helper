@@ -1,9 +1,11 @@
 import React, { useEffect, useState } from "react";
 import { Share, X } from "lucide-react";
+import { isNative } from "../lib/saveFile.js";
 
 const DISMISSED_KEY = "budget:install-dismissed";
 
 const isStandalone = () =>
+  isNative() ||
   window.matchMedia("(display-mode: standalone)").matches ||
   window.navigator.standalone === true;
 
